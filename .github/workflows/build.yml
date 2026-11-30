@@ -26,10 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Build and test (Linux)
         if: runner.os != 'Windows'
-        run: ./gradlew clean build --no-daemon --no-watch-fs --console=plain
+        run: ./gradlew clean build verifyIdeSources --no-daemon --no-watch-fs --console=plain
       - name: Build and test (Windows)
         if: runner.os == 'Windows'
-        run: .\gradlew.bat clean build --no-daemon --no-watch-fs --console=plain
+        run: .\gradlew.bat clean build verifyIdeSources --no-daemon --no-watch-fs --console=plain
       - name: Upload plugin JAR
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

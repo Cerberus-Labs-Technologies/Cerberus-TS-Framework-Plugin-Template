@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
     kotlin("jvm") version "2.4.21"
 }
@@ -56,4 +58,27 @@ tasks.test {
     systemProperty("plugin.name", pluginName)
     systemProperty("plugin.version", project.version.toString())
     systemProperty("plugin.main", pluginMainClass)
+}
+
+// IntelliJ downloads sources separately from compilation. Verify those artifacts explicitly in CI.
+val ideSources = configurations.create("ideSources") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+    withDependencies {
+        val modules = listOf("compileClasspath", "testCompileClasspath", "testRuntimeClasspath")
+            .flatMap { configurations.getByName(it).incoming.artifacts.artifacts }
+            .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .distinct()
+        modules.forEach { module ->
+            add(project.dependencies.create("${module.group}:${module.module}:${module.version}:sources@jar"))
+        }
+    }
+}
+
+tasks.register("verifyIdeSources") {
+    group = "verification"
+    description = "Resolve and verify IDE source JARs for the selected compile and test dependencies"
+    inputs.files(ideSources).withPropertyName("ideSourceJars")
+    doLast { logger.lifecycle("Verified IDE source JARs for ${inputs.files.files.size} dependencies.") }
 }

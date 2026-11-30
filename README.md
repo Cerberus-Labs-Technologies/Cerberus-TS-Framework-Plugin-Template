@@ -125,9 +125,23 @@ Die API ist **compile-only**: Das Plugin-JAR enthält weder Framework-Klassen no
 Für ein API-Update `cerberusApiVersion` auf einen tatsächlich veröffentlichten kompatiblen Snapshot setzen, dessen Prüfsummen prüfen und anschließend die Gradle-Verifikationsmetadaten aktualisieren. Änderungen an diesen Metadaten überprüfen, statt Prüfungen abzuschalten. Derselbe Ablauf gilt bei Updates der Build-/Test-Abhängigkeiten:
 
 ```sh
-./gradlew --write-verification-metadata sha256 clean build
-./gradlew clean build
+./gradlew --write-verification-metadata sha256 clean build verifyIdeSources
+./gradlew clean build verifyIdeSources
 ```
+
+## IntelliJ und Quellcode-Downloads
+
+Das Projekt als Gradle-Projekt mit **JDK 21** importieren. Die Prüfsummendatei enthält auch die Quellen der Kotlin-/JetBrains- und Testbibliotheken, die IntelliJ zusätzlich zum normalen Build herunterlädt. `verifyIdeSources` lädt die Quellen der tatsächlich ausgewählten Compile-/Test-Abhängigkeiten und prüft sie mit denselben Regeln:
+
+```sh
+./gradlew verifyIdeSources
+```
+
+Unter Windows `.\gradlew.bat verifyIdeSources` verwenden. Danach in IntelliJ **Reload All Gradle Projects** ausführen, falls noch ein Importfehler angezeigt wird.
+
+Wurde das Plugin aus einer älteren Template-Version erstellt, die neuen Einträge aus [`gradle/verification-metadata.xml`](gradle/verification-metadata.xml) übernehmen. Bei unveränderten Abhängigkeitsversionen kann die Datei vollständig ersetzt werden. Eigene bereits geprüfte Bibliotheken und deren Einträge beibehalten. Die Metadaten werden beim Erstellen eines Repositorys aus einer Vorlage nicht nachträglich synchronisiert.
+
+Bei neuen oder aktualisierten Abhängigkeiten Quellen und Build gemeinsam prüfen und die geänderten SHA-256-Einträge kontrollieren; der Aktualisierungsbefehl steht oben. Die Prüfung muss nicht deaktiviert werden. Der Quellen-Check ist separat vom normalen Build, wird aber auf beiden CI-Systemen ausgeführt. Eigene Bibliotheken ohne veröffentlichtes Quellen-JAR können nicht mit diesem Check aufgelöst werden und müssen gegebenenfalls gezielt von der Quellen-Auswahl ausgenommen werden.
 
 ## Tests und GitHub Actions
 
@@ -137,7 +151,7 @@ Für ein API-Update `cerberusApiVersion` auf einen tatsächlich veröffentlichte
 
 Die Tests prüfen Absendernamen mit Sonderzeichen, Namen mit Leerzeichen, ungültige Argumente, wirksame Konfigurationsänderungen sowie die tatsächlich gebaute JAR-Datei. Fehlende Hauptklassen, unersetzte Metadaten, fehlende Ressourcen und versehentlich eingebettete Framework-/Testklassen werden erkannt. Die Tests benötigen keine Serververbindung.
 
-Der Workflow **Build plugin** baut und testet auf Linux und Windows. Unter **Actions → Build plugin → erfolgreicher Lauf → Artifacts** das Paket `plugin-Linux` oder `plugin-Windows` herunterladen und die enthaltene `.jar` im Webinterface hochladen. Das Artifact-ZIP selbst ist kein Plugin. Beide Builds erzeugen ein JVM-Plugin für JDK 21. Actions sind auf konkrete Commits gepinnt.
+Der Workflow **Build plugin** baut und testet auf Linux und Windows und prüft dort zusätzlich die IDE-Quellen. Unter **Actions → Build plugin → erfolgreicher Lauf → Artifacts** das Paket `plugin-Linux` oder `plugin-Windows` herunterladen und die enthaltene `.jar` im Webinterface hochladen. Das Artifact-ZIP selbst ist kein Plugin. Beide Builds erzeugen ein JVM-Plugin für JDK 21. Actions sind auf konkrete Commits gepinnt.
 
 Die Integration mit Upload, direkter Aktivierung, Plugin-Webseite und Lebenszyklus wurde zusätzlich geprüft: [Prüfprotokoll](docs/validation.md).
 
