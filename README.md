@@ -31,7 +31,9 @@ Das Template benötigt zum Bauen weder einen TeamSpeak-Server noch dessen Zugang
 src/main/kotlin/labs/cerberus/plugins/example/
 ├── ExamplePlugin.kt                 # Lebenszyklus und Registrierung
 ├── command/GreetingCommand.kt       # !example [Name], Alias !ex
-├── listener/ConnectionListener.kt   # Bot-Statuswechsel
+├── listener/ConnectionListener.kt   # Bot- und Verbindungsstatus
+├── listener/ClientListener.kt       # Join, Quit, Move, Gruppen
+├── listener/ChannelListener.kt      # Channels und Serveränderungen
 └── web/ExampleController.kt         # Geschützte Plugin-API
 src/main/resources/
 ├── plugin.yml                      # Wird beim Build mit Metadaten gefüllt
@@ -47,6 +49,25 @@ src/test/kotlin/                    # Command- und JAR-Paketprüfungen
 - Ein optionales Scheduler-Beispiel kann mit `heartbeat.enabled: true` in `config.yml` aktiviert werden. Es schreibt alle 30 Sekunden einen Logeintrag.
 
 Die Web-Seite ist optional. Ohne aktiviertes Framework-Webinterface laufen Commands und Listener trotzdem. Zum Entfernen des Web-Beispiels den entsprechenden Registrierungsblock, das Paket `web` und die Web-Ressourcen entfernen; anschließend die Paketprüfungen entsprechend anpassen.
+
+## TeamSpeak-Events verwenden
+
+Die Vorlage registriert Client-, Channel- und Verbindungs-Listener in `onEnable()`. Alle Registrierungen werden beim Deaktivieren entfernt und bei erneuter Aktivierung neu angelegt.
+
+```kotlin
+@EventHandler
+fun onJoin(event: ClientJoinEvent) {
+    if (!event.client.isQueryClient) {
+        event.server.privateMessage(event.clientId, "Hallo ${event.client.nickname}!")
+    }
+}
+```
+
+Die enthaltenen Listener protokollieren Änderungen, ohne selbst Channels, Gruppen oder Clients zu verändern. Weitere Events umfassen Kick/Ban, Textnachrichten, Channel-Edit/Move/Delete und Serveränderungen. Die [Event-Dokumentation](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/blob/main/docs/events.md) beschreibt alle Typen und ihre Grenzen.
+
+Nickname-/Away-/Mute- und Gruppenänderungen liefert ServerQuery nicht vollständig als Push-Events. Dafür im **Framework**, nicht in der Plugin-Konfiguration, optional `events.poll.interval.ms=5000` setzen oder `CERBERUS_EVENTS_POLL_INTERVAL_MS=5000` verwenden und den Bot neu starten. Solche Events tragen `source == EventSource.OBSERVATION` und keinen erfundenen Verursacher. Der erste Snapshot erzeugt keine Änderungen. Schnelle Änderungen zwischen Abfragen können unbemerkt bleiben.
+
+Bei Quit/Move kann `event.client` unbekannt sein; dann `clientId` verwenden. Ein fehlendes `fromChannelId`, `reasonId` oder `invoker` bleibt null. Snapshots niemals zur Autorisierung wiederverwendeter Online-IDs benutzen; dafür aktuelle Serverdaten abfragen. Native TeamSpeak-Events sind bereits eingetreten und können nicht abgebrochen werden.
 
 ## Eigenes Plugin benennen
 
@@ -91,9 +112,11 @@ Details: [Plugin-API und Lebenszyklus](https://github.com/Cerberus-Labs-Technolo
 
 ## API-Version und Abhängigkeiten
 
-Die Vorlage verwendet den festen Snapshot **`2.0.0-0ff1816`**, passend zu Framework-Commit **`0ff1816`**, API **2.0** und JDK **21**:
+Die Vorlage verwendet den festen Snapshot **`2.0.0-6be3006`**, passend zu Framework-Commit **`6be3006`**, API **2.0** und JDK **21**:
 
-[API-Snapshot und Prüfsummen](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/releases/tag/api-2.0.0-0ff1816)
+Die neuen Event-Listener benötigen einen Framework-Build ab diesem Commit. Das Framework vor dem Upload des Plugins entsprechend aktualisieren.
+
+[API-Snapshot und Prüfsummen](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/releases/tag/api-2.0.0-6be3006)
 
 Gradle bezieht das API-JAR über ein auf genau dieses Modul beschränktes Ivy-Repository aus den öffentlichen GitHub-Releases. `gradle/verification-metadata.xml` prüft SHA-256-Hashes der Abhängigkeiten; der Wrapper prüft zusätzlich seinen Gradle-Download. API-Quellen stehen für die IDE ebenfalls bereit. Es wird kein veränderlicher `main`-/`latest`-Stand eingebunden.
 

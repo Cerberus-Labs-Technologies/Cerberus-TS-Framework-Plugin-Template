@@ -2,6 +2,8 @@ package labs.cerberus.plugins.example
 
 import labs.cerberus.plugins.example.command.GreetingCommand
 import labs.cerberus.plugins.example.listener.ConnectionListener
+import labs.cerberus.plugins.example.listener.ClientListener
+import labs.cerberus.plugins.example.listener.ChannelListener
 import labs.cerberus.plugins.example.web.ExampleController
 import labs.cerberus.ts.plugin.JavaPlugin
 import labs.cerberus.ts.web.WebPage
@@ -21,6 +23,8 @@ class ExamplePlugin : JavaPlugin() {
             }
         }
         server.pluginManager.registerEvents(ConnectionListener(logger), this)
+        server.pluginManager.registerEvents(ClientListener(logger), this)
+        server.pluginManager.registerEvents(ChannelListener(logger), this)
 
         // Optional: owned tasks are cancelled automatically when the plugin is disabled.
         if (config.getBoolean("heartbeat.enabled", false)) {

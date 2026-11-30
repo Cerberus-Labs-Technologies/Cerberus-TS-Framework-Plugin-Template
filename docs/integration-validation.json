@@ -1,6 +1,6 @@
 {
   "mode": "isolated-framework-fixture",
-  "frameworkCommit": "0ff1816",
+  "frameworkCommit": "6be3006",
   "checks": [
     {
       "name": "Built template JAR uploads and activates without restarting",
@@ -47,5 +47,11 @@
       "passed": true
     }
   ],
-  "browserErrors": []
+  "browserErrors": [],
+  "eventListenerProbe": {
+    "event": "ClientJoinEvent",
+    "source": "published explicitly by isolated harness; native wire mapping covered by framework tests",
+    "loadedTemplateListenerInvoked": true,
+    "removedAfterPluginDeletion": true
+  }
 }
